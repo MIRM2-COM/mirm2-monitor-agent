@@ -1,5 +1,5 @@
 #!/bin/sh
-# MIRM2 云主机资源监控 Agent v1.0.0
+# MIRM2.COM 云主机资源监控组件 v1.0.0
 # 版权归属：MIRM2.COM 原创，仅用于本站使用。
 set -u
 
@@ -21,7 +21,7 @@ while [ $# -gt 0 ]; do
 done
 
 if [ ! -r "$CONFIG_FILE" ]; then
-  echo "MIRM2 monitor agent: config not readable: $CONFIG_FILE" >&2
+  echo "MIRM2.COM monitor: config not readable: $CONFIG_FILE" >&2
   exit 1
 fi
 
@@ -39,7 +39,7 @@ if [ -z "$REPORT_URL" ] && [ -n "$ENDPOINT" ]; then
   REPORT_URL="$ENDPOINT/api/cloudhost-monitor?action=report"
 fi
 if [ -z "$REPORT_URL" ] || [ -z "$TOKEN" ]; then
-  echo "MIRM2 monitor agent: missing REPORT_URL or TOKEN" >&2
+  echo "MIRM2.COM monitor: missing REPORT_URL or TOKEN" >&2
   exit 1
 fi
 
@@ -81,7 +81,7 @@ set -- $(cpu_total_idle); PREV_CPU_TOTAL=${1:-0}; PREV_CPU_IDLE=${2:-0}
 set -- $(disk_sectors); PREV_DISK_RD=${1:-0}; PREV_DISK_WR=${2:-0}
 set -- $(net_bytes); PREV_NET_RX=${1:-0}; PREV_NET_TX=${2:-0}
 
-log "agent started: version=$AGENT_VERSION instance=$INSTANCE_CODE interval=${INTERVAL}s"
+log "MIRM2.COM monitor started: version=$AGENT_VERSION instance=$INSTANCE_CODE interval=${INTERVAL}s"
 
 while :; do
   sleep "$INTERVAL"
@@ -147,7 +147,7 @@ while :; do
     "$REPORT_URL" 2>/dev/null || true)
   case "$RESP" in
     *'"code":0'*) ;;
-    *) log "report failed: $(printf '%s' "$RESP" | cut -c1-200)" ;;
+    *) log "MIRM2.COM report failed: $(printf '%s' "$RESP" | cut -c1-200)" ;;
   esac
 
   PREV_CPU_TOTAL=$CUR_CPU_TOTAL

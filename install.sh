@@ -1,5 +1,5 @@
 #!/bin/sh
-# MIRM2 云主机资源监控插件 · 一键安装脚本
+# MIRM2.COM 云主机资源监控插件 · 一键安装脚本
 # 版权归属：MIRM2.COM 原创，仅用于本站使用。
 set -eu
 
@@ -56,13 +56,13 @@ if ! command -v curl >/dev/null 2>&1; then
 fi
 
 if [ -z "$TICKET" ] || [ -z "$ENDPOINT" ]; then
-  echo "缺少安装票据或后台地址，请回到云主机控制面板重新生成部署命令。" >&2
+  echo "缺少安装票据或 MIRM2.COM 平台地址，请回到云主机控制面板重新生成部署命令。" >&2
   exit 1
 fi
 
 ENDPOINT="${ENDPOINT%/}"
 if ! printf '%s' "$ENDPOINT" | grep -Eq '^https?://[A-Za-z0-9._-]+(:[0-9]+)?$'; then
-  echo "后台地址格式不正确。" >&2
+  echo "MIRM2.COM 平台地址格式不正确。" >&2
   exit 1
 fi
 if ! printf '%s' "$TICKET" | grep -Eq '^[A-Za-z0-9._-]+$'; then
@@ -80,13 +80,13 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-echo "[1/4] 下载 MIRM2 资源监控插件..."
+echo "[1/4] 下载 MIRM2.COM 资源监控插件..."
 if ! curl -fsSL --max-time 30 "$AGENT_URL" -o "$TMP_DIR/agent.sh"; then
-  echo "插件下载失败，请检查服务器网络后重试。" >&2
+  echo "MIRM2.COM 资源监控插件下载失败，请检查服务器网络后重试。" >&2
   exit 1
 fi
 if ! sh -n "$TMP_DIR/agent.sh"; then
-  echo "插件脚本校验失败，下载内容不完整。" >&2
+  echo "MIRM2.COM 资源监控插件校验失败，下载内容不完整。" >&2
   exit 1
 fi
 
@@ -96,7 +96,7 @@ if [ -z "$HOSTNAME" ]; then HOSTNAME="linux-host"; fi
 echo "[2/4] 校验主机绑定票据..."
 PAYLOAD=$(printf '{"ticket":"%s","hostname":"%s","agent_version":"1.0.0"}' "$TICKET" "$HOSTNAME")
 if ! RESP="$(curl -fsS --max-time 20 -X POST -H 'Content-Type: application/json' --data "$PAYLOAD" "$ENDPOINT/api/cloudhost-monitor?action=install" 2>/dev/null)"; then
-  echo "绑定失败：无法连接 MIRM2 后台，请检查服务器网络。" >&2
+  echo "绑定失败：无法连接 MIRM2.COM 平台，请检查服务器网络。" >&2
   exit 1
 fi
 
@@ -132,7 +132,7 @@ echo "[4/4] 注册并启动监控服务..."
 if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
   cat > "$SERVICE_FILE" <<EOF
 [Unit]
-Description=MIRM2 Cloud Host Monitor Agent
+Description=MIRM2.COM Cloud Host Monitor Service
 After=network-online.target
 
 [Service]
@@ -150,7 +150,7 @@ EOF
     echo "监控服务启动失败，请执行 systemctl status mirm2-monitor-agent 查看原因。" >&2
     exit 1
   fi
-  echo "安装完成：已绑定主机 $INSTANCE_CODE，并已通过 systemd 启动监控服务。"
+  echo "安装完成：已绑定 MIRM2.COM 主机 $INSTANCE_CODE，并已通过 systemd 启动 MIRM2.COM 资源监控服务。"
 else
   if [ -f /run/mirm2-monitor-agent.pid ]; then
     OLD_PID="$(cat /run/mirm2-monitor-agent.pid 2>/dev/null || true)"
@@ -159,7 +159,7 @@ else
   fi
   nohup sh "$AGENT_PATH" --config "$CONFIG_FILE" >> /var/log/mirm2-monitor-agent.log 2>&1 &
   echo $! > /run/mirm2-monitor-agent.pid
-  echo "安装完成：已绑定主机 $INSTANCE_CODE，并已在后台启动监控服务（日志：/var/log/mirm2-monitor-agent.log）。"
+  echo "安装完成：已绑定 MIRM2.COM 主机 $INSTANCE_CODE，并已在后台启动 MIRM2.COM 资源监控服务（日志：/var/log/mirm2-monitor-agent.log）。"
 fi
 
-echo "请回到云主机控制面板展开“资源监控”查看实时数据，首次数据约 5 秒后出现。"
+echo "请回到 MIRM2.COM 云主机控制面板展开“资源监控”查看实时数据，首次数据约 5 秒后出现。"
