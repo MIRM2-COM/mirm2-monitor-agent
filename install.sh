@@ -100,10 +100,14 @@ if ! RESP="$(curl -fsS --max-time 20 -X POST -H 'Content-Type: application/json'
   exit 1
 fi
 
-TOKEN="$(printf '%s' "$RESP" | sed -n 's/.*"token":"\([a-f0-9][a-f0-9]*\)".*/\1/p')"
-INSTANCE_CODE="$(printf '%s' "$RESP" | sed -n 's/.*"instance_code":"\([^"]*\)".*/\1/p')"
+TOKEN="$(printf '%s' "$RESP" | tr -d '\r\n' | sed -n 's/.*"token"[[:space:]]*:[[:space:]]*"\([a-f0-9][a-f0-9]*\)".*/\1/p')"
+INSTANCE_CODE="$(printf '%s' "$RESP" | tr -d '\r\n' | sed -n 's/.*"instance_code"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')"
 if ! printf '%s' "$TOKEN" | grep -Eq '^[a-f0-9]{64}$'; then
   echo "绑定失败：$RESP" >&2
+  exit 1
+fi
+if [ -z "$INSTANCE_CODE" ]; then
+  echo "绑定失败：未获取到主机实例信息。" >&2
   exit 1
 fi
 
