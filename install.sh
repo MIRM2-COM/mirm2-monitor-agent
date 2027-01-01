@@ -78,6 +78,47 @@ if [ -z "$AGENT_URL" ]; then
   AGENT_URL="$REPO_RAW/agent.sh"
 fi
 
+pause_before_install() {
+  cat <<'MIRM2_BANNER'
++==============================================================================+
+|                                                                              |
+|   __  __ ___ ____  __  __  ____          ____   ___  __  __                  |
+|  |  \/  |_ _|  _ \|  \/  |___ \        / ___| / _ \|  \/  |                  |
+|  | |\/| || || |_) | |\/| | __) |      | |    | | | | |\/| |                  |
+|  | |  | || ||  _ <| |  | |/ __/       | |___ | |_| | |  | |                  |
+|  |_|  |_|___|_| \_\ |  |_|_____|       \____| \___/|_|  |_|                  |
+|                                                                              |
+|                       M I R M 2 . C O M                                      |
+|                     https://www.mirm2.com                                    |
+|                                                                              |
+|       Cloud Host Monitor Agent  |  Real-time Resource Monitoring             |
+|                                                                              |
++==============================================================================+
+|                 Press any key to continue installation                       |
+|                        Press Ctrl+C to cancel                                |
++==============================================================================+
+MIRM2_BANNER
+  if [ ! -r /dev/tty ]; then
+    return 0
+  fi
+  SAVED_TTY=""
+  if command -v stty >/dev/null 2>&1; then
+    SAVED_TTY="$(stty -g < /dev/tty 2>/dev/null || true)"
+    stty -icanon -echo min 1 time 0 < /dev/tty 2>/dev/null || true
+  fi
+  if command -v dd >/dev/null 2>&1; then
+    dd bs=1 count=1 < /dev/tty >/dev/null 2>&1 || true
+  else
+    IFS= read -r _mirm2_key < /dev/tty 2>/dev/null || true
+  fi
+  if [ -n "$SAVED_TTY" ]; then
+    stty "$SAVED_TTY" < /dev/tty 2>/dev/null || true
+  fi
+  printf '\n'
+}
+
+pause_before_install
+
 TMP_DIR="$(mktemp -d 2>/dev/null || mktemp -d -t mirm2-monitor)"
 cleanup() {
   rm -rf "$TMP_DIR"
