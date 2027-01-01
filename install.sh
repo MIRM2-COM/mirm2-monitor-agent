@@ -54,6 +54,10 @@ if ! command -v curl >/dev/null 2>&1; then
   echo "缺少 curl 命令，请先安装 curl。" >&2
   exit 1
 fi
+if ! command -v awk >/dev/null 2>&1; then
+  echo "缺少 awk 命令，请先安装 awk。" >&2
+  exit 1
+fi
 
 if [ -z "$TICKET" ] || [ -z "$ENDPOINT" ]; then
   echo "缺少安装票据或 MIRM2.COM 平台地址，请回到云主机控制面板重新生成部署命令。" >&2

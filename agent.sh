@@ -93,7 +93,7 @@ while :; do
   CPU_DELTA_TOTAL=$((CUR_CPU_TOTAL - PREV_CPU_TOTAL))
   CPU_DELTA_IDLE=$((CUR_CPU_IDLE - PREV_CPU_IDLE))
   if [ "$CPU_DELTA_TOTAL" -gt 0 ] && [ "$CPU_DELTA_IDLE" -ge 0 ] && [ "$CPU_DELTA_IDLE" -le "$CPU_DELTA_TOTAL" ]; then
-    CPU_PERCENT=$(awk -v dt="$CPU_DELTA_TOTAL" -v di="$CPU_DELTA_IDLE" 'BEGIN { p=(1-di/dt)*100; if (p<0) p=0; if (p>100) p=100; printf "%.2f", p }')
+    CPU_PERCENT=$(awk -v dt="$CPU_DELTA_TOTAL" -v di="$CPU_DELTA_IDLE" 'BEGIN { p=(1-di/dt)*100; if (p<0) p=0; if (p>100) p=100; printf "%.2f", p }' || echo "0.00")
   else
     CPU_PERCENT="0.00"
   fi
@@ -102,21 +102,21 @@ while :; do
   DISK_WR_DELTA=$((CUR_DISK_WR - PREV_DISK_WR))
   if [ "$DISK_RD_DELTA" -lt 0 ]; then DISK_RD_DELTA=0; fi
   if [ "$DISK_WR_DELTA" -lt 0 ]; then DISK_WR_DELTA=0; fi
-  DISK_READ_KBPS=$(awk -v d="$DISK_RD_DELTA" -v s="$INTERVAL" 'BEGIN { printf "%.2f", d*512/1024/s }')
-  DISK_WRITE_KBPS=$(awk -v d="$DISK_WR_DELTA" -v s="$INTERVAL" 'BEGIN { printf "%.2f", d*512/1024/s }')
+  DISK_READ_KBPS=$(awk -v d="$DISK_RD_DELTA" -v s="$INTERVAL" 'BEGIN { printf "%.2f", d*512/1024/s }' || echo "0.00")
+  DISK_WRITE_KBPS=$(awk -v d="$DISK_WR_DELTA" -v s="$INTERVAL" 'BEGIN { printf "%.2f", d*512/1024/s }' || echo "0.00")
 
   NET_RX_DELTA=$((CUR_NET_RX - PREV_NET_RX))
   NET_TX_DELTA=$((CUR_NET_TX - PREV_NET_TX))
   if [ "$NET_RX_DELTA" -lt 0 ]; then NET_RX_DELTA=0; fi
   if [ "$NET_TX_DELTA" -lt 0 ]; then NET_TX_DELTA=0; fi
-  NET_RX_KBPS=$(awk -v d="$NET_RX_DELTA" -v s="$INTERVAL" 'BEGIN { printf "%.2f", d/1024/s }')
-  NET_TX_KBPS=$(awk -v d="$NET_TX_DELTA" -v s="$INTERVAL" 'BEGIN { printf "%.2f", d/1024/s }')
+  NET_RX_KBPS=$(awk -v d="$NET_RX_DELTA" -v s="$INTERVAL" 'BEGIN { printf "%.2f", d/1024/s }' || echo "0.00")
+  NET_TX_KBPS=$(awk -v d="$NET_TX_DELTA" -v s="$INTERVAL" 'BEGIN { printf "%.2f", d/1024/s }' || echo "0.00")
 
   set -- $(mem_values); MEM_TOTAL_KB=${1:-0}; MEM_AVAIL_KB=${2:-0}; MEM_USED_KB=${3:-0}
   MEM_TOTAL_MB=$((MEM_TOTAL_KB / 1024))
   MEM_USED_MB=$((MEM_USED_KB / 1024))
   if [ "$MEM_TOTAL_KB" -gt 0 ]; then
-    MEM_PERCENT=$(awk -v u="$MEM_USED_KB" -v t="$MEM_TOTAL_KB" 'BEGIN { printf "%.2f", u*100/t }')
+    MEM_PERCENT=$(awk -v u="$MEM_USED_KB" -v t="$MEM_TOTAL_KB" 'BEGIN { printf "%.2f", u*100/t }' || echo "0.00")
   else
     MEM_PERCENT="0.00"
   fi
@@ -124,8 +124,8 @@ while :; do
   set -- $(df -Pk / 2>/dev/null | awk 'NR==2 { printf "%.0f %.0f\n", $3, $2 }')
   DISK_USED_KB=${1:-0}; DISK_TOTAL_KB=${2:-0}
   if [ "$DISK_TOTAL_KB" -gt 0 ]; then
-    DISK_USED_PERCENT=$(awk -v u="$DISK_USED_KB" -v t="$DISK_TOTAL_KB" 'BEGIN { printf "%.2f", u*100/t }')
-    DISK_TOTAL_GB=$(awk -v k="$DISK_TOTAL_KB" 'BEGIN { printf "%.2f", k/1048576 }')
+    DISK_USED_PERCENT=$(awk -v u="$DISK_USED_KB" -v t="$DISK_TOTAL_KB" 'BEGIN { printf "%.2f", u*100/t }' || echo "0.00")
+    DISK_TOTAL_GB=$(awk -v k="$DISK_TOTAL_KB" 'BEGIN { printf "%.2f", k/1048576 }' || echo "0.00")
   else
     DISK_USED_PERCENT="0.00"
     DISK_TOTAL_GB="0.00"
@@ -145,10 +145,11 @@ while :; do
     -H 'Content-Type: application/json' \
     --data "$PAYLOAD" \
     "$REPORT_URL" 2>/dev/null || true)
-  case "$RESP" in
-    *'"code":0'*) ;;
-    *) log "MIRM2.COM report failed: $(printf '%s' "$RESP" | cut -c1-200)" ;;
-  esac
+  if printf '%s' "$RESP" | grep -Eq '"code"[[:space:]]*:[[:space:]]*0([,}]|$)'; then
+    :
+  else
+    log "MIRM2.COM report failed: $(printf '%s' "$RESP" | cut -c1-200)"
+  fi
 
   PREV_CPU_TOTAL=$CUR_CPU_TOTAL
   PREV_CPU_IDLE=$CUR_CPU_IDLE
